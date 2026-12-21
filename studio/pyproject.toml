@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "shaped-studio"
+version = "0.1.0"
+description = "Make shaped avatars (video with no box) from a webcam, a video or a photo, on your own PC. Studio, REST API and MCP."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [{ name = "Vaughn Scott" }]
+dependencies = [
+  "numpy>=1.26",
+  "opencv-python-headless>=4.9",
+  "onnxruntime>=1.18",
+  "fastapi>=0.110",
+  "uvicorn>=0.29",
+  "python-multipart>=0.0.9",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "httpx>=0.27"]
+
+[project.scripts]
+shaped-studio = "shaped_studio.cli:main"
+
+[tool.setuptools]
+packages = ["shaped_studio"]
+
+[tool.setuptools.package-data]
+shaped_studio = ["models/*.onnx", "models/*.md", "web/*"]

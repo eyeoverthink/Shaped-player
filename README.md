@@ -12,6 +12,7 @@ A video player with no box around it: the video's edge follows the person, and e
 - `step6/` is the studio: record yourself, cut out, over a color, pictures or your screen, and save the video.
 - `pipeline/` holds the two scripts that made the step 1 clip from a phone recording.
 - `index.html` is the showcase home page. It uses the embed itself and links to all six steps.
+- `studio/` is **Shaped Studio**: everything above as one installable app. Make avatars from your webcam, a video or a photo (a talking photo with a local voice), keep them in a library, and get the embed code. Fully offline, with a REST API and MCP for agents. See [studio/README.md](studio/README.md).
 
 Steps 4, 5 and 6 load the model files from `step2/` and the embed from `step3/`, so keep the folders together.
 
