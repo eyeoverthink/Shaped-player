@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shaped Studio</title>
+<style>
+:root {
+  --bg: #0B0B0F; --panel: #151318; --panel2: #1c1a21; --line: rgba(255,255,255,.08); --ink: #E8E6EA; --muted: #8A8792;
+  --accent: #C2185B; --accent-hover: #D6336C; --ok: #3ddc97; --bad: #ff6b81;
+  --font-ui: "Segoe UI", system-ui, -apple-system, sans-serif; --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --radius: 12px; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--font-ui); }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px 60px; }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 22px 0 8px; }
+header h1 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+.mono { font: 500 11px/1.4 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.tabs { display: flex; gap: 6px; margin: 14px 0 20px; border-bottom: 1px solid var(--line); }
+.tabs button { background: none; border: 0; color: var(--muted); font: 600 14px var(--font-ui); padding: 10px 14px; cursor: pointer; border-bottom: 2px solid transparent; }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.panel { display: none; } .panel.on { display: block; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.card { background: var(--panel); border-radius: var(--radius); padding: 18px; box-shadow: 0 18px 44px rgba(0,0,0,.28); }
+.card h2 { margin: 0 0 6px; font-size: 18px; }
+.card p { margin: 0 0 12px; color: var(--muted); }
+video.cam { width: 100%; border-radius: 10px; background: #000; aspect-ratio: 16/9; object-fit: cover; transform: scaleX(-1); }
+label { display: block; margin: 12px 0 6px; font-weight: 600; font-size: 13px; }
+input[type=text], textarea, select, input[type=number] { width: 100%; background: var(--panel2); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: 14px var(--font-ui); }
+textarea { min-height: 90px; resize: vertical; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+.btn { background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 11px 16px; font: 600 14px var(--font-ui); cursor: pointer; }
+.btn:hover { background: var(--accent-hover); } .btn:disabled { opacity: .45; cursor: default; }
+.btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--ink); }
+.status { min-height: 22px; font-size: 14px; margin-top: 12px; color: var(--muted); }
+.status.ok { color: var(--ok); } .status.bad { color: var(--bad); }
+.drop { border: 1.5px dashed rgba(255,255,255,.25); border-radius: 10px; padding: 22px; text-align: center; color: var(--muted); }
+.lib { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+.item { background: var(--panel); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; gap: 8px;
+  background-image: linear-gradient(45deg, #1a1820 25%, transparent 25%), linear-gradient(-45deg, #1a1820 25%, transparent 25%),
+  linear-gradient(45deg, transparent 75%, #1a1820 75%), linear-gradient(-45deg, transparent 75%, #1a1820 75%);
+  background-size: 18px 18px; background-position: 0 0, 0 9px, 9px -9px, -9px 0; }
+.item .stage { min-height: 160px; display: flex; align-items: flex-end; justify-content: center; }
+.item shaped-player { --shaped-width: 100%; max-width: none; }
+.item .meta { font-size: 13px; color: var(--muted); }
+.item .name { font-weight: 600; }
+.item .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.item .actions button, .item .actions a { font: 600 12px var(--font-ui); background: rgba(11,11,15,.85); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; cursor: pointer; text-decoration: none; }
+pre { background: var(--panel2); border-radius: 8px; padding: 12px; overflow-x: auto; font: 12px/1.6 var(--font-mono); white-space: pre-wrap; }
+.count { font: 700 40px var(--font-mono); text-align: center; }
+@media (max-width: 800px) { .grid2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><span class="mono">Shaped Studio</span><h1>Make an avatar with no box around it</h1></div>
+    <span class="mono" id="health">checking…</span>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="webcam">Webcam</button>
+    <button role="tab" aria-selected="false" data-tab="import">Import</button>
+    <button role="tab" aria-selected="false" data-tab="talking">Talking photo</button>
+    <button role="tab" aria-selected="false" data-tab="library">Library</button>
+  </nav>
+
+  <!-- Webcam -->
+  <section class="panel on" id="tab-webcam">
+    <div class="grid2">
+      <div class="card">
+        <video class="cam" id="cam" autoplay muted playsinline></video>
+        <div class="row">
+          <button class="btn ghost" id="camOn">Turn on camera</button>
+          <button class="btn" id="rec" disabled>Record</button>
+          <button class="btn ghost" id="stop" disabled>Stop</button>
+          <span class="mono" id="recTime"></span>
+        </div>
+        <div class="status" id="camStatus">The camera and microphone stay on this PC. The recording goes only to this studio.</div>
+      </div>
+      <div class="card">
+        <h2>Record yourself</h2>
+        <p>Talk to the camera for a few seconds. Shaped Studio cuts you out of the background, keeps your voice, and saves a clip any page can show with no frame.</p>
+        <label for="camName">Name</label><input type="text" id="camName" placeholder="My intro">
+        <label for="camMax">Longest recording (seconds)</label><input type="number" id="camMax" value="15" min="1" max="60">
+        <div class="status" id="camMake"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Import -->
+  <section class="panel" id="tab-import">
+    <div class="grid2">
+      <div class="card">
+        <h2>Import a video</h2>
+        <p>Any clip with a person in it: a phone video, a screen recording, a webcam file. Up to 300 MB; the first 60 seconds at most become the avatar.</p>
+        <div class="drop" id="drop">Drop a video here, or <label for="vidFile" style="display:inline;color:var(--ink);text-decoration:underline;cursor:pointer">choose one</label><input type="file" id="vidFile" accept="video/*" hidden></div>
+        <label for="vidName">Name</label><input type="text" id="vidName">
+        <label for="vidMax">Seconds to use</label><input type="number" id="vidMax" value="20" min="1" max="60">
+        <div class="row"><button class="btn" id="vidGo" disabled>Make avatar</button></div>
+        <div class="status" id="vidStatus"></div>
+      </div>
+      <div class="card">
+        <h2>How it works</h2>
+        <p>Each frame is cut out by a person-finding model running on this PC (U²-Net, no internet). The result is one ordinary MP4 holding the picture and its outline, which the 12 KB Shaped Player draws with no background, even on iPhone.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Talking photo -->
+  <section class="panel" id="tab-talking">
+    <div class="grid2">
+      <div class="card">
+        <h2>Make a photo talk</h2>
+        <p>One photo of a person (or a drawing of one), and a line to say. It speaks with a voice built into Windows; the jaw and head move with the words.</p>
+        <div class="drop">Photo: <label for="photoFile" style="display:inline;color:var(--ink);text-decoration:underline;cursor:pointer">choose a picture</label> or <button class="btn ghost" id="snap" type="button" style="padding:6px 10px">take one with the camera</button><input type="file" id="photoFile" accept="image/*" hidden><div class="mono" id="photoName" style="margin-top:8px"></div></div>
+        <label for="say">What it says</label><textarea id="say" maxlength="1000" placeholder="Hi, welcome to my page."></textarea>
+        <label for="voice">Voice</label><select id="voice"><option value="">Default voice</option></select>
+        <label for="talkName">Name</label><input type="text" id="talkName">
+        <div class="row"><button class="btn" id="talkGo" disabled>Make talking avatar</button></div>
+        <div class="status" id="talkStatus"></div>
+      </div>
+      <div class="card">
+        <h2>Good to know</h2>
+        <p>This is motion driven by the sound of the speech, not true lip-sync: the mouth opens with loud syllables. A clear, front-facing photo with the head and shoulders works best.</p>
+        <canvas id="snapCanvas" hidden></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- Library -->
+  <section class="panel" id="tab-library">
+    <div class="row" style="margin:0 0 16px"><span class="mono" id="libCount"></span></div>
+    <div class="lib" id="lib"></div>
+    <div class="card" id="embedCard" hidden style="margin-top:20px"><h2>Put it on a page</h2><p>Copy <code>shaped-player.js</code> (<a href="/player/shaped-player.js" download style="color:var(--ink)">download</a>) and the MP4 next to your page, then:</p><pre id="embedCode"></pre><button class="btn ghost" id="copyEmbed">Copy</button></div>
+  </section>
+</div>
+
+<script src="/player/shaped-player.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  function say(el, text, kind) { el.textContent = text; el.className = "status" + (kind ? " " + kind : ""); }
+
+  // tabs
+  document.querySelectorAll(".tabs button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.querySelectorAll(".tabs button").forEach(function (x) { x.setAttribute("aria-selected", x === b); });
+      document.querySelectorAll(".panel").forEach(function (p) { p.classList.toggle("on", p.id === "tab-" + b.dataset.tab); });
+      if (b.dataset.tab === "library") loadLibrary();
+    });
+  });
+
+  fetch("/api/health").then(function (r) { return r.json(); }).then(function (h) {
+    $("health").textContent = h.ffmpeg && h.model ? "ready · offline" : (!h.ffmpeg ? "ffmpeg missing" : "model missing");
+  }).catch(function () { $("health").textContent = "server not reachable"; });
+  fetch("/api/voices").then(function (r) { return r.json(); }).then(function (v) {
+    (v.voices || []).forEach(function (name) { var o = document.createElement("option"); o.value = o.textContent = name; $("voice").appendChild(o); });
+  });
+
+  function post(url, form, statusEl, doneText) {
+    say(statusEl, "Working… this takes a few seconds per second of video.", "");
+    return fetch(url, { method: "POST", body: form }).then(function (r) {
+      return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || j.detail || ("HTTP " + r.status)); return j; });
+    }).then(function (j) {
+      say(statusEl, doneText + " " + j.avatar.name + " · " + j.avatar.seconds + " s. It's in the Library.", "ok");
+      return j.avatar;
+    }).catch(function (e) { say(statusEl, "Couldn't make it: " + e.message, "bad"); throw e; });
+  }
+
+  // webcam
+  var stream = null, recorder = null, chunks = [], timer = null, started = 0;
+  $("camOn").addEventListener("click", function () {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { say($("camStatus"), "This browser can't use a camera here. Use Chrome or Edge at http://127.0.0.1.", "bad"); return; }
+    navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: true }).then(function (s) {
+      stream = s; $("cam").srcObject = s; $("rec").disabled = false; $("snap").disabled = false;
+      say($("camStatus"), "Camera on. Press Record when ready.", "ok");
+    }).catch(function (e) { say($("camStatus"), "Camera not available: " + e.message, "bad"); });
+  });
+  function pickType() {
+    var t = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"];
+    for (var i = 0; i < t.length; i++) if (window.MediaRecorder && MediaRecorder.isTypeSupported(t[i])) return t[i];
+    return "";
+  }
+  $("rec").addEventListener("click", function () {
+    if (!stream) return;
+    var type = pickType(); chunks = [];
+    recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+    recorder.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+    recorder.onstop = function () {
+      clearInterval(timer); $("recTime").textContent = "";
+      var blob = new Blob(chunks, { type: recorder.mimeType || "video/webm" });
+      var ext = (recorder.mimeType || "").indexOf("mp4") >= 0 ? ".mp4" : ".webm";
+      var f = new FormData();
+      f.append("file", blob, "webcam" + ext); f.append("name", $("camName").value || "Webcam"); f.append("source", "webcam");
+      f.append("max_seconds", String(Math.min(60, Math.max(1, +$("camMax").value || 15))));
+      post("/api/avatars/cutout", f, $("camMake"), "Made");
+    };
+    recorder.start(250); started = Date.now();
+    $("rec").disabled = true; $("stop").disabled = false;
+    var max = Math.min(60, Math.max(1, +$("camMax").value || 15));
+    timer = setInterval(function () {
+      var s = (Date.now() - started) / 1000; $("recTime").textContent = "● " + s.toFixed(1) + " s";
+      if (s >= max) $("stop").click();
+    }, 100);
+  });
+  $("stop").addEventListener("click", function () { if (recorder && recorder.state !== "inactive") recorder.stop(); $("rec").disabled = false; $("stop").disabled = true; });
+
+  // import video
+  var vid = null;
+  function setVid(f) { vid = f; $("vidGo").disabled = !f; if (f) { $("drop").firstChild.textContent = f.name + " · "; if (!$("vidName").value) $("vidName").value = f.name.replace(/\.[^.]+$/, ""); } }
+  $("vidFile").addEventListener("change", function () { setVid(this.files[0]); });
+  $("drop").addEventListener("dragover", function (e) { e.preventDefault(); });
+  $("drop").addEventListener("drop", function (e) { e.preventDefault(); setVid(e.dataTransfer.files[0]); });
+  $("vidGo").addEventListener("click", function () {
+    var f = new FormData(); f.append("file", vid); f.append("name", $("vidName").value); f.append("max_seconds", String(Math.min(60, Math.max(1, +$("vidMax").value || 20))));
+    $("vidGo").disabled = true;
+    post("/api/avatars/cutout", f, $("vidStatus"), "Made").finally(function () { $("vidGo").disabled = false; });
+  });
+
+  // talking photo
+  var photo = null;
+  function setPhoto(fileOrBlob, label) { photo = fileOrBlob; $("photoName").textContent = label; $("talkGo").disabled = !photo; }
+  $("photoFile").addEventListener("change", function () { var f = this.files[0]; if (f) { setPhoto(f, f.name); if (!$("talkName").value) $("talkName").value = f.name.replace(/\.[^.]+$/, ""); } });
+  $("snap").addEventListener("click", function () {
+    if (!stream) { $("camOn").click(); say($("talkStatus"), "Turn on the camera in the Webcam tab, then come back and take the photo.", ""); return; }
+    var v = $("cam"), c = $("snapCanvas"); c.width = v.videoWidth; c.height = v.videoHeight;
+    var g = c.getContext("2d"); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(v, 0, 0);
+    c.toBlob(function (b) { setPhoto(b, "Photo from the camera"); }, "image/png");
+  });
+  $("talkGo").addEventListener("click", function () {
+    var text = $("say").value.trim();
+    if (!text) { say($("talkStatus"), "Write what it should say.", "bad"); return; }
+    var f = new FormData(); f.append("photo", photo, photo.name || "camera.png"); f.append("text", text);
+    f.append("voice", $("voice").value); f.append("name", $("talkName").value || "Talking avatar");
+    $("talkGo").disabled = true;
+    post("/api/avatars/talking", f, $("talkStatus"), "Made").finally(function () { $("talkGo").disabled = false; });
+  });
+
+  // library
+  function loadLibrary() {
+    fetch("/api/avatars").then(function (r) { return r.json(); }).then(function (j) {
+      var lib = $("lib"); lib.innerHTML = "";
+      $("libCount").textContent = (j.avatars.length || "No") + " avatar" + (j.avatars.length === 1 ? "" : "s");
+      j.avatars.forEach(function (a) {
+        var el = document.createElement("div"); el.className = "item";
+        var stage = document.createElement("div"); stage.className = "stage";
+        var sp = document.createElement("shaped-player");
+        sp.setAttribute("src", a.video_url); sp.setAttribute("corner", "inline"); sp.setAttribute("controls", ""); sp.setAttribute("label", a.name);
+        stage.appendChild(sp);
+        var name = document.createElement("div"); name.className = "name"; name.textContent = a.name;
+        var meta = document.createElement("div"); meta.className = "meta";
+        meta.textContent = (a.kind === "talking" ? "Talking photo" : (a.source === "webcam" ? "Webcam" : "Video")) + " · " + a.seconds + " s · " + a.width + "×" + a.height + (a.text ? " · “" + a.text.slice(0, 60) + (a.text.length > 60 ? "…" : "") + "”" : "");
+        var act = document.createElement("div"); act.className = "actions";
+        var emb = document.createElement("button"); emb.textContent = "Embed code";
+        emb.onclick = function () { fetch("/api/avatars/" + a.id + "/embed").then(function (r) { return r.json(); }).then(function (e) { $("embedCode").textContent = e.html; $("embedCard").hidden = false; $("embedCard").scrollIntoView({ behavior: "smooth" }); }); };
+        var dl = document.createElement("a"); dl.textContent = "Download MP4"; dl.href = a.video_url; dl.setAttribute("download", a.id + ".mp4");
+        var del = document.createElement("button"); del.textContent = "Delete";
+        del.onclick = function () { if (confirm("Delete " + a.name + "? This can't be undone.")) fetch("/api/avatars/" + a.id, { method: "DELETE" }).then(loadLibrary); };
+        act.appendChild(emb); act.appendChild(dl); act.appendChild(del);
+        el.appendChild(stage); el.appendChild(name); el.appendChild(meta); el.appendChild(act);
+        lib.appendChild(el);
+      });
+    });
+  }
+  $("copyEmbed").addEventListener("click", function () { navigator.clipboard && navigator.clipboard.writeText($("embedCode").textContent); this.textContent = "Copied"; });
+})();
+</script>
+</body>
+</html>
